@@ -93,6 +93,8 @@ final class ScanController {
         } else if needsPhoneScan {
             await run(FrontierDirectSource(checkpoint: store.checkpoint), inBackground: true)
         }
+        // Again, because the next useful time is midnight if this run got tomorrow's deals.
+        BackgroundRefresh.schedule(snapshot: cached)
     }
 
     // MARK: One scan
@@ -123,6 +125,7 @@ final class ScanController {
                 partial = nil
             } else {
                 settings.lastScanEnded = Date()
+                if partial?.answeredCount == 0 { partial = nil }
                 notice = "Scan stopped after \(progress?.completed ?? 0) of \(plan.jobs.count) routes. "
                     + "The widget keeps the last full scan. Scan again within 2 hours to pick up where this one stopped."
             }
