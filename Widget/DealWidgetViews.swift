@@ -260,8 +260,8 @@ private struct PriceText: View {
 
     var body: some View {
         Text(DisplayText.roundedPrice(deal.gowildFare))
-            .font(.system(style, design: .rounded, weight: .bold))
-            .monospacedDigit()
+            // Not the rounded design the app uses: WidgetKit draws that without its bold weight.
+            .font(.system(style, weight: .bold))
             .foregroundStyle(Color("AccentColor"))
             .widgetAccentable()
             .accessibilityLabel(DisplayText.price(deal.gowildFare))
