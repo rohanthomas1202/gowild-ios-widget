@@ -71,6 +71,7 @@ extension RouteOutcome {
     /// Why a route is unknown.
     var unknownReason: String {
         switch status {
+        case .blocked where httpStatus == 200: "Page without flights, treated as blocked"
         case .blocked: "Blocked by Frontier"
         case .noFlights: "Empty page, possibly throttled"
         case .error: "Request failed"
@@ -84,11 +85,31 @@ extension Deal {
     var timesText: String? {
         guard let depart else { return nil }
         guard let arrive else { return depart }
-        var text = "\(depart) – \(arrive)"
-        if let from = Chicago.minutes(ofClock: depart), let to = Chicago.minutes(ofClock: arrive), to < from {
-            text += " +1"
+        return "\(depart) – \(arrive)" + (daysLater > 0 ? " +\(daysLater)" : "")
+    }
+
+    /// How many days after departure the flight lands.
+    ///
+    /// Clock times alone can't tell: 1:28 PM to 2:41 PM may be a connection of 24 hours. The
+    /// duration can, because it differs from the clock difference by whole days plus a time zone
+    /// shift of a few hours, and rounding removes the shift.
+    private var daysLater: Int {
+        guard let from = Chicago.minutes(ofClock: depart), let to = Chicago.minutes(ofClock: arrive) else { return 0 }
+        guard let minutes = durationMinutes else { return to < from ? 1 : 0 }
+        return Int((Double(minutes - (to - from)) / 1440).rounded())
+    }
+
+    /// Minutes in "2 hrs 22 min" or "1 day(s) 3 hrs 24 min".
+    private var durationMinutes: Int? {
+        let words = (duration ?? "").split(separator: " ")
+        var minutes = 0
+        for (count, unit) in zip(words, words.dropFirst()) {
+            guard let count = Int(count) else { continue }
+            if unit.hasPrefix("day") { minutes += count * 1440 }
+            if unit.hasPrefix("hr") { minutes += count * 60 }
+            if unit.hasPrefix("min") { minutes += count }
         }
-        return text
+        return minutes > 0 ? minutes : nil
     }
 
     /// "3 left" from Frontier's "3 Seats Left!"; its own words if there is no number in them.

@@ -174,6 +174,20 @@ final class SnapshotTests: XCTestCase {
         XCTAssertNil(Chicago.minutes(ofClock: "soon"))
     }
 
+    func testArrivalDay() {
+        func times(_ depart: String, _ arrive: String, _ duration: String?) -> String? {
+            Deal(origin: "DFW", dest: "SJU", date: "2027-01-06", gowildFare: 1, seatsRemaining: nil, discountDenFare: nil,
+                 stops: nil, duration: duration, depart: depart, arrive: arrive, flight: nil).timesText
+        }
+        XCTAssertEqual(times("3:33 PM", "6:55 PM", "2 hrs 22 min"), "3:33 PM – 6:55 PM")
+        XCTAssertEqual(times("7:52 AM", "9:28 AM", "3 hrs 36 min"), "7:52 AM – 9:28 AM", "west, clocks go back")
+        XCTAssertEqual(times("11:55 PM", "6:31 AM", "4 hrs 36 min"), "11:55 PM – 6:31 AM +1")
+        XCTAssertEqual(times("1:28 PM", "2:41 PM", "23 hrs 13 min"), "1:28 PM – 2:41 PM +1", "a full day later")
+        XCTAssertEqual(times("8:59 PM", "2:23 AM", "1 day(s) 3 hrs 24 min"), "8:59 PM – 2:23 AM +2")
+        XCTAssertEqual(times("11:30 PM", "12:10 AM", "40 min"), "11:30 PM – 12:10 AM +1")
+        XCTAssertEqual(times("11:55 PM", "6:31 AM", nil), "11:55 PM – 6:31 AM +1", "no duration to go by")
+    }
+
     func testSettingsRoundTrip() throws {
         let name = "test-\(UUID().uuidString)"
         let settings = SharedSettings(defaults: try XCTUnwrap(UserDefaults(suiteName: name)))

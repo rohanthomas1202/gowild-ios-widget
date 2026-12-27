@@ -63,7 +63,8 @@ GitHub often starts scheduled jobs late, and the scan itself takes minutes. Afte
 ## Known limits
 
 - **Background refresh.** iOS gives a background task about 30 seconds, when it chooses to. That is enough to download a remote file but covers only about 6 of the 47 routes. Without the remote file, count on opening the app for fresh deals.
-- **Throttling.** Frontier answers bursts with empty pages. In the December 2026 runs about 12 international routes per scan were blocked. If the phone is blocked regularly, use the remote file.
+- **Throttling.** Frontier answers bursts with empty pages. If the phone is blocked regularly, use the remote file.
+- **"Blocked" may mean "no flights".** The scan marks a page without flights as blocked if it contains a word such as "captcha". In the run of December 27, 2026 that was always the same 12 route and date pairs (Montego Bay from DFW; Cancún, Punta Cana and Montego Bay from AUS), all with a normal HTTP 200. Frontier may simply not sell them. Until a saved page settles it, they stay in the unknown group.
 - **Sampled dates.** International fares are checked on three dates only. The app and the large widget name them.
 - **San Juan.** Frontier [counts Puerto Rico among its U.S. destinations](https://news.flyfrontier.com/summer-travel-boom-begins-frontier-airlines-offers-499-all-you-can-fly-pass/), and domestic GoWild booking opens the day before departure. San Juan fares found days ahead may therefore include an early-booking charge, and could be lower the day before.
 - **Peak pricing.** $139 to $399 is real on holidays. Many of those fares cost more than cash and appear as skips.
