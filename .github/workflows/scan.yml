@@ -1,0 +1,40 @@
+# Scans Frontier with reference/gowild_fetch.py and commits the result as deals.json, for the
+# app's "Remote deals.json" setting.
+#
+# Manual only. To run it every night, remove the "# " in front of the two schedule lines.
+name: Scan GoWild fares
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "1 6 * * *" # 12:01 AM CST, 1:01 AM during daylight saving time
+
+permissions:
+  contents: write
+
+concurrency: scan
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install requests
+
+      # Exits with an error when no route answered, which ends the job before the commit.
+      # A blocked run therefore leaves the last good deals.json in place.
+      - run: python reference/gowild_fetch.py --daily --summary-only --out "$RUNNER_TEMP/deals.json"
+
+      - name: Commit deals.json
+        run: |
+          mv "$RUNNER_TEMP/deals.json" deals.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deals.json
+          git commit -m "Update deals.json"
+          git pull --rebase
+          git push
