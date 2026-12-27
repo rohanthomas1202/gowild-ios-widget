@@ -1,0 +1,11 @@
+// The only file to edit before running on your iPhone.
+
+// Your 10-character Team ID. Xcode > Settings > Accounts > your Apple Account > the team,
+// or developer.apple.com/account > Membership details.
+DEVELOPMENT_TEAM =
+
+// Any reverse-DNS name that is yours. The app, the widget and the App Group are named after it.
+BUNDLE_ID_PREFIX = com.rohanthomas1202
+
+// The App Group the app and the widget share their deals through. It must start with "group."
+APP_GROUP_ID = group.$(BUNDLE_ID_PREFIX).gowilddeals
