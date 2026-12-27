@@ -40,6 +40,7 @@ struct HomeView: View {
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
             activity.webpageURL.map(openBooking)
         }
+        .tint(Color("AccentColor"))
     }
 
     private func openBooking(_ url: URL) {
@@ -122,6 +123,7 @@ private struct StatusSection: View {
                     Text(DisplayText.freshness(snapshot, now: now))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .listRowBackground(Color.clear)
                 }
             }
         }
@@ -195,7 +197,7 @@ private struct DealSection: View {
             }
         } header: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.title3.bold()).foregroundStyle(.primary)
+                Text(title).font(.title3.bold()).foregroundStyle(Color.primary)
                 if let note { Text(note).font(.subheadline) }
             }
             .textCase(nil)

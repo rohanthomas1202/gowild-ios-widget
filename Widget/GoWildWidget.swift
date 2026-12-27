@@ -5,7 +5,9 @@ import WidgetKit
 struct GoWildWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "GoWildDeals", provider: DealProvider()) { entry in
-            DealWidgetView(entry: entry).containerBackground(.background, for: .widget)
+            DealWidgetView(entry: entry)
+                .tint(Color("AccentColor"))
+                .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName("GoWild Deals")
         .description("The best GoWild fares from the last scan.")

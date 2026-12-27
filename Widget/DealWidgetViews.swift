@@ -23,28 +23,44 @@ struct SmallDealView: View {
     let entry: DealEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        Group {
             if let deal = entry.board.best {
-                Text("\(deal.origin) → \(deal.dest)").font(.subheadline.weight(.semibold))
-                Text(Airports.city(deal.dest)).font(.caption).foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                PriceText(deal: deal, style: .largeTitle)
-                Text(DisplayText.day(deal.date)).font(.caption.weight(.medium))
-                Text([deal.depart, deal.stops].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                // On a small phone or with larger text, the price, route and date matter most.
+                ViewThatFits(in: .vertical) {
+                    content(deal, showsDetails: true)
+                    content(deal, showsDetails: false)
+                }
             } else {
-                EmptyMessage(section: entry.board.domestic)
-                Spacer(minLength: 0)
+                VStack(alignment: .leading) {
+                    EmptyMessage(section: entry.board.domestic)
+                    Spacer(minLength: 0)
+                    FreshnessLabel(entry: entry)
+                }
             }
-            Spacer(minLength: 0)
-            FreshnessLabel(entry: entry)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .opensBooking(entry.board.best)
+    }
+
+    private func content(_ deal: Deal, showsDetails: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("\(deal.origin) → \(deal.dest)").font(.subheadline.weight(.semibold))
+            if showsDetails { Text(Airports.city(deal.dest)).font(.caption).foregroundStyle(.secondary) }
+            Spacer(minLength: 0)
+            PriceText(deal: deal, style: showsDetails ? .largeTitle : .title)
+            Text(DisplayText.day(deal.date)).font(.caption.weight(.medium))
+            if showsDetails {
+                Text([deal.depart, deal.stops].compactMap { $0 }.joined(separator: " · "))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            FreshnessLabel(entry: entry)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -69,19 +85,35 @@ struct LargeDealView: View {
             WidgetHeader(title: domesticTitle(entry), entry: entry)
             DealRows(section: entry.board.domestic, count: 4)
             Divider()
-            HStack(alignment: .firstTextBaseline) {
-                Text("International").font(.subheadline.weight(.semibold))
-                Spacer()
-                if let days = entry.snapshot?.internationalDates, !days.isEmpty {
-                    Text("\(DisplayText.dayList(days)) only").font(.caption2).foregroundStyle(.secondary)
+            // The dates are never cut off: without them this would read as all of the next 10 days.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    internationalTitle
+                    Spacer()
+                    internationalDates
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    internationalTitle
+                    internationalDates
                 }
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
             DealRows(section: entry.board.international, count: 2, showsDate: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+}
+
+private extension LargeDealView {
+    var internationalTitle: some View {
+        Text("International").font(.subheadline.weight(.semibold))
+    }
+
+    @ViewBuilder var internationalDates: some View {
+        if let days = entry.snapshot?.internationalDates, !days.isEmpty {
+            Text("\(DisplayText.dayList(days)) only").font(.caption2).foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -106,7 +138,8 @@ private struct WidgetHeader: View {
     }
 }
 
-/// The best deals, one per route. With larger text there are fewer rows rather than cut-off ones.
+/// The best deals, one per route. When space is short the rows shrink to one line, and only then
+/// are there fewer of them. Rows are never cut off.
 private struct DealRows: View {
     let section: DealBoard.Section
     let count: Int
@@ -118,11 +151,17 @@ private struct DealRows: View {
             EmptyMessage(section: section)
         } else {
             ViewThatFits(in: .vertical) {
-                ForEach((1...deals.count).reversed(), id: \.self) { rows in
-                    VStack(spacing: 5) {
-                        ForEach(deals.prefix(rows)) { WidgetDealRow(deal: $0, showsDate: showsDate) }
-                    }
-                }
+                rows(deals, isCompact: false)
+                ForEach((1...deals.count).reversed(), id: \.self) { rows(deals.prefix($0), isCompact: true) }
+            }
+        }
+    }
+
+    private func rows(_ deals: some RandomAccessCollection<Deal>, isCompact: Bool) -> some View {
+        VStack(spacing: 0) {
+            ForEach(deals) { deal in
+                if deal != deals.first { Spacer(minLength: isCompact ? 2 : 4).frame(maxHeight: 10) }
+                WidgetDealRow(deal: deal, showsDate: showsDate, isCompact: isCompact)
             }
         }
     }
@@ -131,26 +170,41 @@ private struct DealRows: View {
 private struct WidgetDealRow: View {
     let deal: Deal
     let showsDate: Bool
+    let isCompact: Bool
 
     var body: some View {
         Link(destination: BookingLink.url(for: deal.route)) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("\(deal.origin) → \(Airports.city(deal.dest))").font(.footnote.weight(.semibold))
-                    Text(details).font(.caption2).foregroundStyle(.secondary)
+                    if isCompact {
+                        Text("\(Text(route).fontWeight(.semibold))  \(Text(shortTime).foregroundStyle(Color.secondary))")
+                            .font(.footnote)
+                    } else {
+                        Text(route).font(.footnote.weight(.semibold))
+                        ViewThatFits(in: .horizontal) {
+                            details([date, deal.timesText, deal.stops, deal.seatsText])
+                            details([date, deal.depart, deal.stops, deal.seatsText])
+                            details([date, deal.depart, deal.stops])
+                        }
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                PriceText(deal: deal, style: .title3)
+                PriceText(deal: deal, style: isCompact ? .body : .title3)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.75)
         }
+        // Set here because a Link would otherwise tint its text.
+        .foregroundStyle(Color.primary)
         .accessibilityLabel(deal.spokenSummary)
     }
 
-    private var details: String {
-        [showsDate ? DisplayText.shortDay(deal.date) : nil, deal.timesText, deal.stops, deal.seatsText]
-            .compactMap { $0 }.joined(separator: " · ")
+    private var route: String { "\(deal.origin) → \(Airports.city(deal.dest))" }
+    private var date: String? { showsDate ? DisplayText.shortDay(deal.date) : nil }
+    private var shortTime: String { date ?? deal.depart ?? "" }
+
+    private func details(_ parts: [String?]) -> some View {
+        Text(parts.compactMap { $0 }.joined(separator: " · ")).font(.caption2).foregroundStyle(Color.secondary)
     }
 }
 
@@ -208,7 +262,7 @@ private struct PriceText: View {
         Text(DisplayText.roundedPrice(deal.gowildFare))
             .font(.system(style, design: .rounded, weight: .bold))
             .monospacedDigit()
-            .foregroundStyle(.tint)
+            .foregroundStyle(Color("AccentColor"))
             .widgetAccentable()
             .accessibilityLabel(DisplayText.price(deal.gowildFare))
     }
