@@ -1,13 +1,13 @@
 # Scans Frontier with reference/gowild_fetch.py and commits the result as deals.json, for the
 # app's "Remote deals.json" setting.
 #
-# Manual only. To run it every night, remove the "# " in front of the two schedule lines.
+# Runs nightly and can also be run manually from the Actions tab.
 name: Scan GoWild fares
 
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: "1 6 * * *" # 12:01 AM CST, 1:01 AM during daylight saving time
+  schedule:
+      - cron: "1 6 * * *" # 12:01 AM CST, 1:01 AM during daylight saving time
 
 permissions:
   contents: write
